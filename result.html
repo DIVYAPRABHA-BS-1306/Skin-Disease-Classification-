@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analysis Results - Skin Disease Classification</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+        color: #333;
+      }
+
+      .dashboard-container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .header {
+        text-align: center;
+        color: white;
+        margin-bottom: 30px;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+      }
+
+      .header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .results-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 30px;
+        padding: 40px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.1);
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #667eea 100%);
+        background-size: 200% 100%;
+        animation: shimmer 3s ease-in-out infinite;
+      }
+
+      @keyframes shimmer {
+        0%, 100% { background-position: 200% 0; }
+        50% { background-position: -200% 0; }
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 30px 80px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.2);
+      }
+
+      .card-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 25px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        text-align: center;
+        position: relative;
+      }
+
+      .card-title::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 60px;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 2px;
+      }
+
+      .primary-prediction {
+        text-align: center;
+        padding: 30px;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 20px;
+        margin-bottom: 25px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .primary-prediction::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #28a745 0%, #20c997 100%);
+      }
+
+      .predicted-class {
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #764ba2;
+        margin: 15px 0;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .confidence-display {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #667eea;
+        margin: 15px 0;
+      }
+
+      .progress-bar-container {
+        background: #e0e0e0;
+        border-radius: 15px;
+        height: 35px;
+        margin: 25px 0;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .progress-bar {
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        height: 100%;
+        border-radius: 15px;
+        transition: width 2s ease-out;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 1.1rem;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .progress-bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+        animation: progressShine 2s ease-in-out;
+      }
+
+      @keyframes progressShine {
+        0% { left: -100%; }
+        100% { left: 100%; }
+      }
+
+      .top-predictions {
+        margin-top: 20px;
+      }
+
+      .top-predictions h3 {
+        color: #667eea;
+        margin-bottom: 20px;
+        font-size: 1.3rem;
+        font-weight: 700;
+      }
+
+      .prediction-item {
+        background: white;
+        padding: 20px;
+        margin: 15px 0;
+        border-radius: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+      }
+
+      .prediction-item:nth-child(1) {
+        border-left-color: #28a745;
+        background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+      }
+
+      .prediction-item:nth-child(2) {
+        border-left-color: #ffc107;
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+      }
+
+      .prediction-item:nth-child(3) {
+        border-left-color: #6c757d;
+        background: linear-gradient(135deg, #e2e3e5 0%, #d6d8db 100%);
+      }
+
+      .prediction-item:hover {
+        transform: translateX(10px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      }
+
+      .prediction-rank {
+        font-weight: 800;
+        font-size: 1.5rem;
+        margin-right: 20px;
+        color: #764ba2;
+        min-width: 40px;
+        text-align: center;
+      }
+
+      .prediction-details {
+        flex: 1;
+      }
+
+      .prediction-name {
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 8px;
+        font-size: 1.1rem;
+      }
+
+      .prediction-confidence {
+        font-size: 0.9rem;
+        color: #666;
+        font-weight: 500;
+      }
+
+      .prediction-percent {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #667eea;
+        min-width: 80px;
+        text-align: right;
+      }
+
+      .disease-info {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        padding: 25px;
+        border-radius: 15px;
+        margin-top: 20px;
+        border-left: 4px solid #2196f3;
+      }
+
+      .disease-info h4 {
+        color: #1976d2;
+        margin-bottom: 15px;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .disease-info p {
+        color: #424242;
+        line-height: 1.6;
+        margin-bottom: 10px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-top: 25px;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 20px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        transition: transform 0.3s ease;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .stat-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin: 10px 0;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      }
+
+      .stat-label {
+        opacity: 0.9;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      .action-buttons {
+        text-align: center;
+        margin-top: 30px;
+      }
+
+      .btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 50px;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        margin: 0 10px;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: inline-block;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+      }
+
+      .btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
+      }
+
+      .btn-secondary {
+        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+        box-shadow: 0 8px 25px rgba(108, 117, 125, 0.3);
+      }
+
+      .btn-secondary:hover {
+        box-shadow: 0 15px 35px rgba(108, 117, 125, 0.5);
+      }
+
+      .disclaimer {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        border: 1px solid #ffc107;
+        border-radius: 15px;
+        padding: 20px;
+        margin-top: 30px;
+        border-left: 4px solid #ffc107;
+      }
+
+      .disclaimer h4 {
+        color: #856404;
+        margin-bottom: 10px;
+        font-weight: 700;
+      }
+
+      .disclaimer p {
+        color: #856404;
+        margin-bottom: 5px;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 968px) {
+        .results-grid {
+          grid-template-columns: 1fr;
+        }
+        
+        .predicted-class {
+          font-size: 1.8rem;
+        }
+        
+        .confidence-display {
+          font-size: 1.5rem;
+        }
+      }
+
+      .loading {
+        text-align: center;
+        color: #667eea;
+        font-size: 1.1rem;
+        display: none;
+        padding: 20px;
+      }
+
+      .loading.show {
+        display: block;
+      }
+
+      .loading-spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #667eea;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 15px;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <div class="header">
+        <h1>🔬 Analysis Results</h1>
+        <p>AI-Powered Skin Disease Classification Dashboard</p>
+      </div>
+
+      <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        Loading analysis results...
+      </div>
+
+      <div class="results-grid" id="resultsGrid" style="display: none;">
+        <!-- Primary Prediction Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>🎯 Primary Prediction</span>
+          </div>
+          
+          <div class="primary-prediction">
+            <div style="margin-bottom: 15px; font-weight: 600; color: #666;">Predicted Disease:</div>
+            <div class="predicted-class" id="className">-</div>
+            
+            <div class="confidence-display" id="confidence">-</div>
+          <div class="confidence-interpretation" id="confidenceInterpretation" style="font-size: 0.9rem; color: #666; margin-top: 10px; font-style: italic;"></div>
+            
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="progressBar" style="width: 0%">
+                <span id="progressText">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="disease-info" id="diseaseInfo">
+            <h4>📋 Disease Information</h4>
+            <p id="diseaseDescription">Loading disease information...</p>
+          </div>
+        </div>
+
+        <!-- Top Predictions Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>🏆 Top 3 Predictions</span>
+          </div>
+
+          <div class="top-predictions" id="topPredictions">
+            <h3>📊 Detailed Analysis</h3>
+            <div id="predictionsList"></div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-value" id="topPredictionPercent">-</div>
+              <div class="stat-label">Top Prediction</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="secondPredictionPercent">-</div>
+              <div class="stat-label">Second Choice</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="thirdPredictionPercent">-</div>
+              <div class="stat-label">Third Choice</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <a href="index.html" class="btn">🔄 Analyze Another Image</a>
+        <a href="#" class="btn btn-secondary" onclick="window.print()">🖨️ Print Results</a>
+      </div>
+
+      <div class="disclaimer">
+        <h4>⚠️ Important Medical Disclaimer</h4>
+        <p>Always consult a qualified healthcare professional for medical advice.</p>
+        <p>The accuracy of predictions may vary and should not be relied upon for medical decisions.</p>
+        <p><strong>Note:</strong> Confidence levels below 80% indicate higher uncertainty in the AI prediction.</p>
+      </div>
+    </div>
+
+    <script>
+      // Get URL parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const resultData = urlParams.get('data');
+
+      // Disease information database
+      const diseaseInfo = {
+        'akiec': {
+          name: 'Actinic Keratoses',
+          description: 'Precancerous scaly patches that develop on sun-damaged skin. They appear as rough, scaly patches, usually on areas exposed to the sun like the face, ears, and hands.',
+          symptoms: 'Rough, scaly patches, pink or red color, may be tender or itchy',
+          treatment: 'Cryotherapy, topical medications, or surgical removal',
+          risk: 'Can develop into squamous cell carcinoma if left untreated'
+        },
+        'bcc': {
+          name: 'Basal Cell Carcinoma',
+          description: 'The most common form of skin cancer. It typically appears as a waxy bump or a flat, flesh-colored or brown scar-like lesion.',
+          symptoms: 'Waxy bump, flat flesh-colored lesion, bleeding or scabbing sore',
+          treatment: 'Surgical removal, Mohs surgery, or radiation therapy',
+          risk: 'Low risk of spreading but can cause local damage'
+        },
+        'bkl': {
+          name: 'Benign Keratosis',
+          description: 'Non-cancerous skin growths that appear as waxy, stuck-on lesions. They are common in older adults and are not dangerous.',
+          symptoms: 'Waxy, stuck-on appearance, brown or black color, rough texture',
+          treatment: 'Usually no treatment needed, can be removed for cosmetic reasons',
+          risk: 'Benign, no cancer risk'
+        },
+        'df': {
+          name: 'Dermatofibroma',
+          description: 'A common benign skin lesion that appears as a small, firm bump. It is usually brown or reddish-brown and may be tender to touch.',
+          symptoms: 'Small, firm bump, brown or reddish color, may be tender',
+          treatment: 'Usually no treatment needed, can be removed surgically',
+          risk: 'Benign, no cancer risk'
+        },
+        'mel': {
+          name: 'Melanoma',
+          description: 'The most serious type of skin cancer. It can develop from existing moles or appear as new dark spots on the skin.',
+          symptoms: 'Asymmetrical shape, irregular borders, varied colors, large diameter',
+          treatment: 'Surgical removal, immunotherapy, or targeted therapy',
+          risk: 'High risk of spreading to other parts of the body'
+        },
+        'nv': {
+          name: 'Melanocytic Nevi',
+          description: 'Common moles that are usually harmless. They can be flat or raised and vary in color from pink to dark brown.',
+          symptoms: 'Round or oval shape, uniform color, smooth borders',
+          treatment: 'Usually no treatment needed, monitor for changes',
+          risk: 'Low risk, but should be monitored for changes'
+        },
+        'vasc': {
+          name: 'Vascular Lesions',
+          description: 'Abnormal blood vessels that appear as red or purple spots on the skin. They can be present at birth or develop later.',
+          symptoms: 'Red or purple spots, may be flat or raised, can bleed easily',
+          treatment: 'Laser therapy, surgical removal, or observation',
+          risk: 'Usually benign, but can cause bleeding or cosmetic concerns'
+        }
+      };
+
+      function displayResults(data) {
+        try {
+          const result = JSON.parse(data);
+          
+          // Update primary prediction
+          const className = document.getElementById('className');
+          const confidence = document.getElementById('confidence');
+          const progressBar = document.getElementById('progressBar');
+          const progressText = document.getElementById('progressText');
+          
+          className.textContent = result.description || result.predicted_class.toUpperCase();
+          const confidencePercent = (result.confidence * 100).toFixed(1);
+          confidence.textContent = `${confidencePercent}% Confidence`;
+          
+          // Add debugging info
+          console.log('Raw confidence value:', result.confidence);
+          console.log('Confidence percentage:', confidencePercent);
+          console.log('All predictions:', result.all_predictions);
+          
+          // Add confidence interpretation
+          const confidenceInterpretation = document.getElementById('confidenceInterpretation');
+          const confValue = parseFloat(confidencePercent);
+          let interpretation = '';
+          
+          if (confValue >= 90) {
+            interpretation = 'Very High Confidence - Strong prediction';
+          } else if (confValue >= 80) {
+            interpretation = 'High Confidence - Good prediction';
+          } else if (confValue >= 70) {
+            interpretation = 'Moderate Confidence - Reasonable prediction';
+          } else if (confValue >= 60) {
+            interpretation = 'Low-Moderate Confidence - Uncertain prediction';
+          } else {
+            interpretation = 'Low Confidence - Very uncertain prediction';
+          }
+          
+          confidenceInterpretation.textContent = interpretation;
+          
+          // Animate progress bar
+          setTimeout(() => {
+            progressBar.style.width = `${confidencePercent}%`;
+            progressText.textContent = `${confidencePercent}%`;
+          }, 500);
+
+          // Update disease information
+          const diseaseInfoElement = document.getElementById('diseaseInfo');
+          const diseaseDescription = document.getElementById('diseaseDescription');
+          
+          if (diseaseInfo[result.predicted_class]) {
+            const info = diseaseInfo[result.predicted_class];
+            diseaseDescription.innerHTML = `
+              <p><strong>Description:</strong> ${info.description}</p>
+              <p><strong>Symptoms:</strong> ${info.symptoms}</p>
+              <p><strong>Treatment:</strong> ${info.treatment}</p>
+              <p><strong>Risk Level:</strong> ${info.risk}</p>
+            `;
+          }
+
+          // Update top predictions
+          const predictionsList = document.getElementById('predictionsList');
+          predictionsList.innerHTML = '';
+
+          if (result.top3_predictions && result.top3_predictions.length > 0) {
+            // Update stats
+            const top1Percent = (parseFloat(result.top3_predictions[0].confidence) * 100).toFixed(1);
+            const top2Percent = result.top3_predictions[1] ? (parseFloat(result.top3_predictions[1].confidence) * 100).toFixed(1) : '0';
+            const top3Percent = result.top3_predictions[2] ? (parseFloat(result.top3_predictions[2].confidence) * 100).toFixed(1) : '0';
+            
+            document.getElementById('topPredictionPercent').textContent = `${top1Percent}%`;
+            document.getElementById('secondPredictionPercent').textContent = `${top2Percent}%`;
+            document.getElementById('thirdPredictionPercent').textContent = `${top3Percent}%`;
+
+            // Display prediction items
+            result.top3_predictions.forEach((pred, index) => {
+              const div = document.createElement('div');
+              div.className = 'prediction-item';
+              const predConf = typeof pred.confidence === 'number' ? pred.confidence : parseFloat(pred.confidence);
+              const predPercent = (predConf * 100).toFixed(1);
+              
+              const rankIcon = ['🥇', '🥈', '🥉'][index] || `${index + 1}.`;
+              
+              div.innerHTML = `
+                <span class="prediction-rank">${rankIcon}</span>
+                <div class="prediction-details">
+                  <div class="prediction-name">${pred.description || pred.class}</div>
+                  <div class="prediction-confidence">Class: ${pred.class.toUpperCase()}</div>
+                </div>
+                <span class="prediction-percent">${predPercent}%</span>
+              `;
+              predictionsList.appendChild(div);
+            });
+          }
+
+          // Show results
+          document.getElementById('loading').classList.remove('show');
+          document.getElementById('resultsGrid').style.display = 'grid';
+          
+        } catch (error) {
+          console.error('Error parsing result data:', error);
+          document.getElementById('loading').classList.remove('show');
+          document.getElementById('resultsGrid').innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center;">
+              <h2>Error Loading Results</h2>
+              <p>Unable to parse the analysis results. Please try analyzing another image.</p>
+              <a href="index.html" class="btn" style="margin-top: 20px;">Try Again</a>
+            </div>
+          `;
+        }
+      }
+
+      // Load results on page load
+      window.onload = function() {
+        if (resultData) {
+          displayResults(resultData);
+        } else {
+          // If no data, show error
+          document.getElementById('loading').classList.remove('show');
+          document.getElementById('resultsGrid').innerHTML = `
+            <div class="card" style="grid-column: 1 / -1; text-align: center;">
+              <h2>No Analysis Data</h2>
+              <p>No analysis results found. Please analyze an image first.</p>
+              <a href="index.html" class="btn" style="margin-top: 20px;">Analyze Image</a>
+            </div>
+          `;
+        }
+      };
+    </script>
+  </body>
+</html>
